@@ -33,3 +33,9 @@
 - `VOICE-BUBBLE.md`、README、INSTALL、COMPANION-SCRIPTS 同步更新；Frida 二进制仍不随仓库提供。
 
 更详细的取舍与踩坑见 [HISTORY.md](HISTORY.md) 与 [LAYOUT.md](LAYOUT.md)。
+
+## 2026-12-30 追加：构建工具文档
+
+- 新增 [BUILD-TOOLS.md](BUILD-TOOLS.md)：构建工具/版本、安装命令、本机实测组合、可选 Frida 工具、以及为什么第三方工具二进制不提交到仓库
+- 新增根目录 `android-sdk-packages.txt`（`platforms;android-36`、`build-tools;35.0.0`、`platform-tools`）
+- README 增加「构建工具」小节；INSTALL 构建章节加链接；未改应用代码/APK

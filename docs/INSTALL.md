@@ -96,7 +96,7 @@ restorecon -R /system/etc/init /system/etc/dsh_battery_tap.sh /system/etc/dsh_th
 
 ## C. 构建自己的 APK（可选）
 
-需要 JDK 17+（javac/keytool）、Android SDK build-tools（aapt2/d8/zipalign/apksigner）、`android.jar`（API 28 或更高平台，项目 target 28）、Python 3。  
+需要 JDK 17+（javac/keytool）、Android SDK build-tools（aapt2/d8/zipalign/apksigner）、`android.jar`（API 28 或更高平台，项目 target 28）、Python 3。完整版本、安装与实测记录见 [BUILD-TOOLS.md](BUILD-TOOLS.md)；SDK 组件清单位于仓库根 `android-sdk-packages.txt`。  
 `app/build.ps1` 的默认值读取 `JAVA_HOME` / `ANDROID_HOME` / `PYTHON`；也可显式传参：
 
 ```powershell

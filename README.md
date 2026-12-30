@@ -63,6 +63,7 @@
 
 ```text
 eq100-dynamic-range/
+├── android-sdk-packages.txt         # sdkmanager 组件清单（android-36 / build-tools 35.0.0 / platform-tools）
 ├── app/
 │   ├── AndroidManifest.xml
 │   ├── build.ps1                    # 可传参的通用构建脚本（需要 JDK + Android build-tools）
@@ -85,6 +86,7 @@ eq100-dynamic-range/
 │   ├── INSTALL.md
 │   ├── HISTORY.md
 │   ├── CHANGELOG.md
+│   ├── BUILD-TOOLS.md         # 构建工具、版本、安装、版权说明
 │   └── VOICE-BUBBLE.md        # 语音助手气泡：屏蔽范围、权限前提、排查命令
 ├── THIRD_PARTY_NOTICES.md
 └── README.md
@@ -117,6 +119,20 @@ eq100-dynamic-range/
 5. 可选配套脚本的安装（点电池图标展开卡片、主题色、隐藏原消息图标等）见 [docs/COMPANION-SCRIPTS.md](docs/COMPANION-SCRIPTS.md)。
    - 若要得到和截图一致的 C2e 排版，**需要**安装 `extras/systemui/` 的隐藏消息图标脚本（它同时提供真实顶栏字色）；Frida 二进制与 Java bridge 不在本仓库内，见该文档。
 6. 卸载/恢复见 [docs/INSTALL.md](docs/INSTALL.md#卸载--还原)。
+
+## 构建工具
+
+构建 APK **不需要 Android Studio / Gradle / NDK**；`app/build.ps1` 直接调用命令行工具：
+
+| 类别 | 需要 |
+|---|---|
+| Java | **JDK 17+**（`javac` / `keytool`） |
+| Android SDK | **build-tools**（`aapt2` / `d8` / `zipalign` / `apksigner`）+ `android.jar`（API 28+；实测 android-36） |
+| 构建脚本 | **PowerShell**（`app/build.ps1`）+ **Python 3**（zip 小步骤） |
+
+完整清单、安装命令、实测版本与“为什么不在仓库里放工具二进制”见 **[docs/BUILD-TOOLS.md](docs/BUILD-TOOLS.md)**；SDK 组件可用仓库根的 **[android-sdk-packages.txt](android-sdk-packages.txt)** 配合 `sdkmanager --package_file=...` 安装。
+
+> 可选 Frida 相关工具（Node.js、`frida-compile`、Frida 二进制）只影响 `extras/systemui`/`extras/voice_hide`，不影响 APK 构建；见 BUILD-TOOLS。
 
 ## 安全与回退
 
