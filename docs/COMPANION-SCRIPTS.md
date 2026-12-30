@@ -9,7 +9,7 @@
 | 隐藏原消息图标 + 顶栏色 | `extras/systemui/hide_messagebox.js` + `dsh_sysui_hide_watch.sh` + `dsh_sysui_hide.rc` | 在 SystemUI 中隐藏原消息中心图标（GONE），并发布真实时钟字色 `dsh_topbar_text_white`；**不动搜索和头像** | **C2e 需要**（否则原消息图标可能和顶栏重叠） |
 | 自动分屏 | `extras/boot_autostart.sh` + `extras/dsh_boot_autostart.rc` | 冷启动等 30s / 休眠唤醒后自动进分屏，打开左辅助行车 + 右导航 | 可选，与续航无关 |
 
-没有包含 `voice_hide_watch.sh`（隐藏语音提示气泡）等其它实验脚本；应用本身会把 `sys.sgmw.statusbar_state` 置 0 来抑制语音提示。
+没有包含旧的 Frida 语音 hook（`voice_hide_watch.sh` / `lyra_tips_eq100l_hook.js`）等实验脚本。应用内的 `OverlayService.suppressVoiceTips()` 会把 `sys.sgmw.statusbar_state` 置 0，压制首页待机的「试试说…」气泡（需要 `WRITE_SECURE_SETTINGS`）；它**不能**隐藏“正在听…”等语音前台窗。详见 [VOICE-BUBBLE.md](VOICE-BUBBLE.md)。
 
 ## 安装（root）
 

@@ -33,6 +33,13 @@
 - **开机自启**：`BootReceiver` 接收 `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`
 - **可选的配套脚本**：电池图标触摸热区、主题监听、自动分屏、隐藏原消息中心图标
 
+## 语音助手气泡
+
+- **已实现**：原厂桌面首页待机的「试试说…」小奇语音气泡，由 `OverlayService.suppressVoiceTips()` 每秒把 `Settings.Global sys.sgmw.statusbar_state` 置 0。**前提是应用已拿到 `WRITE_SECURE_SETTINGS`**（系统特权安装 + 白名单；详细前提见下方）。
+- **未覆盖**：按语音键/唤醒词后的「正在听…」等语音前台窗口；这类窗口需要额外的 Frida 语音 hook，**本仓库没有包含**。
+- 车友反馈“气泡还在”时，先看 [docs/VOICE-BUBBLE.md](docs/VOICE-BUBBLE.md)：查 `secureWriteGranted` 是否 true、`sys.sgmw.statusbar_state` 是否为 0、是否真的 system-priv 安装、改权限后是否重启了服务。
+- 注意：`extras/systemui/hide_messagebox.js` 隐藏的是**原厂消息中心图标**，不是语音气泡。
+
 ## 数据来源
 
 `CarReader` 通过 `android.car.Car` 反射连接 `CarPropertyManager`（实际为 vendor 属性，数值为十六进制 ID）：
@@ -76,7 +83,8 @@ eq100-dynamic-range/
 │   ├── COMPANION-SCRIPTS.md
 │   ├── INSTALL.md
 │   ├── HISTORY.md
-│   └── CHANGELOG.md
+│   ├── CHANGELOG.md
+│   └── VOICE-BUBBLE.md        # 语音助手气泡：屏蔽范围、权限前提、排查命令
 ├── THIRD_PARTY_NOTICES.md
 └── README.md
 ```
