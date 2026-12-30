@@ -153,7 +153,7 @@ adb shell su -c 'settings put global sys.sgmw.statusbar_state 1'
 | 字色不对 | 是否装了 theme watcher 或 Frida hide 脚本；`settings get global dsh_topbar_text_white` / `dsh_theme_statusbar_dark` |
 | 原消息图标与顶栏重叠 | C2e 需要 `extras/systemui/hide_messagebox.js`（见其 README） |
 | 语音助手“试试说…”气泡还在 | 应用必须有 `WRITE_SECURE_SETTINGS`（`secureWriteGranted=true`），并每秒把 `sys.sgmw.statusbar_state` 写成 0；若只有普通安装 + overlay 权限，悬浮条能显示但气泡压不掉。详见 [VOICE-BUBBLE.md](VOICE-BUBBLE.md) |
-| 按语音键/唤醒词后“正在听…”还在 | 这是语音引擎前台窗口，不在 `suppressVoiceTips()` 覆盖范围；本仓库未包含旧 Frida 语音 hook。详见 [VOICE-BUBBLE.md](VOICE-BUBBLE.md) |
+| 按语音键/唤醒词后“正在听…”还在 | 这是语音引擎前台窗口，不在 `suppressVoiceTips()` 覆盖范围；需要 `extras/voice_hide/` 的 Frida 语音 hook（仓库已附旧 LINGFANS hook；需 root + Frida 二进制）。详见 [VOICE-BUBBLE.md](VOICE-BUBBLE.md) 与 [extras/voice_hide/README.md](../extras/voice_hide/README.md) |
 | 开机不自启 | BootReceiver 是否被系统阻止；apk 是否真的是特权应用；可手动启动测试 |
 
 ## 警告

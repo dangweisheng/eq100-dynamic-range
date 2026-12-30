@@ -31,13 +31,13 @@
 - **顶栏字色**：优先用 SystemUI 实际时钟字色（由可选 Frida 脚本发布），否则回退到壁纸 `statusBarDarkMode`；白天/黑夜与亮/暗壁纸都可读
 - **能量卡片**：深/浅色跟随系统夜间模式
 - **开机自启**：`BootReceiver` 接收 `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`
-- **可选的配套脚本**：电池图标触摸热区、主题监听、自动分屏、隐藏原消息中心图标
+- **可选的配套脚本**：电池图标触摸热区、主题监听、自动分屏、隐藏原消息中心图标、语音窗口 Frida hook（`extras/voice_hide/`）
 
 ## 语音助手气泡
 
 - **已实现**：原厂桌面首页待机的「试试说…」小奇语音气泡，由 `OverlayService.suppressVoiceTips()` 每秒把 `Settings.Global sys.sgmw.statusbar_state` 置 0。**前提是应用已拿到 `WRITE_SECURE_SETTINGS`**（系统特权安装 + 白名单；详细前提见下方）。
-- **未覆盖**：按语音键/唤醒词后的「正在听…」等语音前台窗口；这类窗口需要额外的 Frida 语音 hook，**本仓库没有包含**。
-- 车友反馈“气泡还在”时，先看 [docs/VOICE-BUBBLE.md](docs/VOICE-BUBBLE.md)：查 `secureWriteGranted` 是否 true、`sys.sgmw.statusbar_state` 是否为 0、是否真的 system-priv 安装、改权限后是否重启了服务。
+- **可选第二层**：按语音键/唤醒词后的「正在听…」等语音前台窗口不在 `statusbar_state` 覆盖范围；旧车机用 LINGFANS Lyra tips Frida hook 隐藏语音状态栏/波形/顶部对话，已整理为 [extras/voice_hide/](extras/voice_hide/README.md)（需 root + Frida 二进制，脚本非本仓库原创）。
+- 车友反馈“气泡还在”时，先看 [docs/VOICE-BUBBLE.md](docs/VOICE-BUBBLE.md)：查 `secureWriteGranted` 是否 true、`sys.sgmw.statusbar_state` 是否为 0、是否真的 system-priv 安装、改权限后是否重启了服务；设置值已经是 0 但仍看到「正在听…」时，再装 `extras/voice_hide/`。
 - 注意：`extras/systemui/hide_messagebox.js` 隐藏的是**原厂消息中心图标**，不是语音气泡。
 
 ## 数据来源
@@ -74,7 +74,8 @@ eq100-dynamic-range/
 │   ├── battery_tap.sh / dsh_battery_tap.rc     # 点电池图标开关卡片（root evdev）
 │   ├── theme_watch.sh / dsh_theme_watch.rc     # 壁纸明暗 → Settings.Global
 │   ├── boot_autostart.sh / dsh_boot_autostart.rc # 可选：开机/唤醒自动分屏
-│   └── systemui/                               # 隐藏原消息中心图标 + 发布顶栏字色
+│   ├── systemui/                               # 隐藏原消息中心图标 + 发布顶栏字色
+│   └── voice_hide/                             # 可选：LINGFANS Frida 语音窗 hook（需自备 Frida 二进制）
 ├── screenshots/
 ├── docs/
 │   ├── ALGORITHM.md

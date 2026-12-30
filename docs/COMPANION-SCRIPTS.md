@@ -8,8 +8,9 @@
 | 主题监听 | `extras/theme_watch.sh` + `extras/dsh_theme_watch.rc` | 查主题库的 `statusBarDarkMode`，写 `Settings.Global dsh_theme_statusbar_dark`，供顶栏字色回退 | 建议；若只靠 Frida 也可 |
 | 隐藏原消息图标 + 顶栏色 | `extras/systemui/hide_messagebox.js` + `dsh_sysui_hide_watch.sh` + `dsh_sysui_hide.rc` | 在 SystemUI 中隐藏原消息中心图标（GONE），并发布真实时钟字色 `dsh_topbar_text_white`；**不动搜索和头像** | **C2e 需要**（否则原消息图标可能和顶栏重叠） |
 | 自动分屏 | `extras/boot_autostart.sh` + `extras/dsh_boot_autostart.rc` | 冷启动等 30s / 休眠唤醒后自动进分屏，打开左辅助行车 + 右导航 | 可选，与续航无关 |
+| 语音窗口隐藏（可选） | `extras/voice_hide/lyra_tips_eq100l_hook.js` + `dsh_voice_hide_watch.sh` + `dsh_voice_hide.rc` | Frida hook `voice_engine`：隐藏语音状态栏/波形/顶部对话，覆盖「正在听…」等更广的语音 UI | 可选；先修好首页气泡的权限层；仍看到前台语音窗再装 |
 
-没有包含旧的 Frida 语音 hook（`voice_hide_watch.sh` / `lyra_tips_eq100l_hook.js`）等实验脚本。应用内的 `OverlayService.suppressVoiceTips()` 会把 `sys.sgmw.statusbar_state` 置 0，压制首页待机的「试试说…」气泡（需要 `WRITE_SECURE_SETTINGS`）；它**不能**隐藏“正在听…”等语音前台窗。详见 [VOICE-BUBBLE.md](VOICE-BUBBLE.md)。
+语音气泡有两层：应用内的 `OverlayService.suppressVoiceTips()` 把 `sys.sgmw.statusbar_state` 置 0、压制首页待机的「试试说…」气泡（需要 `WRITE_SECURE_SETTINGS`）；`extras/voice_hide/` 是更广的 Frida 语音窗口 hook。**本车两层都在运行**；详见 [VOICE-BUBBLE.md](VOICE-BUBBLE.md) 与 [extras/voice_hide/README.md](../extras/voice_hide/README.md)。
 
 ## 安装（root）
 
@@ -26,6 +27,9 @@
 | `extras/systemui/dsh_sysui_hide_watch.sh` | `/system/etc/dsh_sysui_hide_watch.sh` |
 | `extras/systemui/dsh_sysui_hide.rc` | `/system/etc/init/dsh_sysui_hide.rc` |
 | `extras/systemui/hide_messagebox.js` | 源文件；需编译/桥接后放 `/data/local/dsh/hide_messagebox_bridged.js`（见 `extras/systemui/README.md`） |
+| `extras/voice_hide/dsh_voice_hide_watch.sh` | `/system/etc/dsh_voice_hide_watch.sh` |
+| `extras/voice_hide/dsh_voice_hide.rc` | `/system/etc/init/dsh_voice_hide.rc` |
+| `extras/voice_hide/lyra_tips_eq100l_hook.js` | `/data/local/dsh/lyra_tips_eq100l_hook.js`（另需 Frida 二进制 `/data/local/dsh/frida-lingfans`，仓库不带） |
 
 在 root shell 中（把 `/data/local/tmp/<file>` 替换为实际来源）：
 
@@ -43,12 +47,15 @@ chmod 644 /system/etc/init/dsh_*.rc
 restorecon -R /system/etc/init /system/etc/dsh_battery_tap.sh /system/etc/dsh_theme_watch.sh /system/etc/dsh_boot_autostart.sh /system/etc/dsh_sysui_hide_watch.sh
 ```
 
+语音 hook 还需要：自行准备的 Frida 二进制 `/data/local/dsh/frida-lingfans`，以及从 `/data/local/tmp/lyra_tips_eq100l_hook.js` 复制到 `/data/local/dsh/lyra_tips_eq100l_hook.js` 的 hook；watcher/rc 的安装与完整验证见 [extras/voice_hide/README.md](../extras/voice_hide/README.md)。
+
 然后重启车机（或 `setprop ctl.start dsh_battery_tap` 等，具体看你系统的 init 支持）。日志：
 
 - `/data/local/dsh/battery_tap.log`
 - `/data/local/dsh/theme_watch.log`
 - `/data/local/dsh/boot_autostart.log`
 - `/data/local/dsh/sysui_hide_watch.log`
+- `/data/local/dsh/voice_hide_watch.log`
 
 ## 各组件细节
 
@@ -79,6 +86,15 @@ restorecon -R /system/etc/init /system/etc/dsh_battery_tap.sh /system/etc/dsh_th
 - 需要 Frida 17 + Java bridge；搭建见 `extras/systemui/README.md`
 - 没有这个脚本时：顶栏仍显示，但原消息中心图标可能留在原位并与内容重叠；字色回退到 `dsh_theme_statusbar_dark` 或默认黑字
 
+### extras/voice_hide/（可选，语音窗口层）
+
+- 来自作者车机 `/data/local/dsh/lyra_tips_eq100l_hook.js` 的 LINGFANS Lyra tips hook（**非本仓库原创**，脚本内含 frida-java-bridge；499,591 B）
+- hook `com.desay_svautomotive.voice_engine` 的 `StatusBarWindowManager`（showStatusBarWindow/showVoiceWave/windowAddView 等）和 `WindowManagerImpl.addView`，隐藏语音状态栏/波形/顶部对话等
+- 需要 root + Frida 二进制 `/data/local/dsh/frida-lingfans`（仓库不带）
+- 本车 2026-12-30 检查：`init.svc.dsh_voice_hide=running`、`debug.lf.lyra_tips_hook_state=installed`、pid 1871 与 voice_engine 一致、日志 `status_fields_hidden count=1`
+- 它不替代 `suppressVoiceTips()`；首页待机气泡先解决权限层，前台语音窗再靠本件
+- 详见 [extras/voice_hide/README.md](../extras/voice_hide/README.md)
+
 ### boot_autostart.sh（可选）
 
 - 等 `sys.boot_completed=1` 后等 30 秒 → 点击左侧栏分屏按钮（45,850）→ 左辅助行车（500,480）→ 右导航（823,240）
@@ -89,4 +105,5 @@ restorecon -R /system/etc/init /system/etc/dsh_battery_tap.sh /system/etc/dsh_th
 ## 卸载
 
 移除对应 `/system/etc/init/*.rc` 和 `/system/etc/dsh_*.sh`，重启即可；不影响 APK。  
-如果装了 `hide_messagebox` 的 watcher，移除后重启（或重启 SystemUI）原消息图标会自动恢复，因为它是运行时修改，没有动系统 APK。
+如果装了 `hide_messagebox` 的 watcher，移除后重启（或重启 SystemUI）原消息图标会自动恢复，因为它是运行时修改，没有动系统 APK。  
+如果装了 `voice_hide`，移除它的 rc/watcher 后重启即可恢复语音窗口（hook 的隐藏是运行时生效，没有改原厂 APK）。

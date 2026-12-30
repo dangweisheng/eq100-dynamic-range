@@ -55,5 +55,5 @@
 - 旧的 53KB 开发日志、逐次 IP/设备部署记录（含个人网络信息）→ 已剔除
 - 原厂 APK（`SGMWLauncherNew.apk`、`SGMWAuto.apk` 等）→ 不在本仓库
 - 签名 keystore、个人签名口令 → 不提交
-- 温度/HVAC 探针、语音提示隐藏等实验性脚本 → 不纳入（其中 `suppressVoiceTips()` 仍保留在应用代码中，用于隐藏原厂语音气泡）
+- 温度/HVAC 探针等实验性脚本 → 不纳入；`suppressVoiceTips()` 保留在应用代码中，用于隐藏首页语音气泡；旧 LINGFANS 语音窗口 hook 后来作为可选件补入 `extras/voice_hide/`（2026-12-30）
 - **仪表 eMMC / SR 投屏相关** → 独立仓库 `eq100-sr-instrument`，与本项目无关

@@ -26,4 +26,10 @@
 - 新增 [VOICE-BUBBLE.md](VOICE-BUBBLE.md)：说明 `OverlayService.suppressVoiceTips()` 的适用范围（首页待机气泡）、`WRITE_SECURE_SETTINGS` 权限前提、车友排查命令，以及“正在听…”语音前台窗不在覆盖范围（旧的 Frida 语音 hook 未纳入本仓库）。
 - README / INSTALL FAQ / COMPANION-SCRIPTS 增加对应入口与说明；**应用代码与 APK 未改动**。
 
+## 2026-12-30 追加：补入旧 LINGFANS 语音窗口 hook（可选）
+
+- 从作者车机 `/data/local/dsh` 取回 LINGFANS Lyra tips hook 原文件（`lyra_tips_eq100l_hook.js`，499,591 B，已带 frida-java-bridge）及 `dsh_voice_hide_watch.sh` / `dsh_voice_hide.rc`，作为可选件放入 `extras/voice_hide/`（**非本仓库原创**，来源详见 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)）。
+- 本车 2026-12-30 检查：`WRITE_SECURE_SETTINGS granted=true`、`secureWriteGranted=true`、`sys.sgmw.statusbar_state 1 -> 0`、`init.svc.dsh_voice_hide=running`、`debug.lf.lyra_tips_hook_state=installed`、pid 1871 与 voice_engine 一致；两层同时在跑。
+- `VOICE-BUBBLE.md`、README、INSTALL、COMPANION-SCRIPTS 同步更新；Frida 二进制仍不随仓库提供。
+
 更详细的取舍与踩坑见 [HISTORY.md](HISTORY.md) 与 [LAYOUT.md](LAYOUT.md)。
