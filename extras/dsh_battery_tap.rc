@@ -1,0 +1,5 @@
+service dsh_battery_tap /system/bin/sh /system/etc/dsh_battery_tap.sh
+    class late_start
+    user root
+    group root
+    seclabel u:r:su:s0

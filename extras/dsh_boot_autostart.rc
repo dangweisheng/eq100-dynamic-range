@@ -1,0 +1,8 @@
+service dsh_boot_autostart /system/bin/sh /system/etc/dsh_boot_autostart.sh
+    class late_start
+    user root
+    group root
+    seclabel u:r:su:s0
+# Not oneshot: boot_autostart.sh stays resident to watch for screen wake
+# after sleep and restore the split layout. It still runs its boot cleanup
+# once after sys.boot_completed.

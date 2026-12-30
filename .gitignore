@@ -1,0 +1,15 @@
+# build output
+build/
+app/build/
+app/*.idsig
+
+# local signing keys — never commit
+*.jks
+*.keystore
+app/dev-release.jks
+app/YunduoOverlay.apk
+
+# local state / backups / logs
+backups/
+*.log
+*.tmp
