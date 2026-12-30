@@ -27,6 +27,9 @@
 | `dsh_voice_hide_watch.sh` | root watcher；每 2 秒检查 `voice_engine`，有 PID 或 Frida 不在时重新注入 |
 | `dsh_voice_hide.rc` | init 服务定义（`/system/etc/init/`） |
 
+> 原文件是 CRLF 换行（499,591 B）；仓库用 `.gitattributes` 禁止转换，Git blob SHA256 与上表一致。  
+> **GitHub 的 Raw 下载**可能会把 CRLF 转 LF（485,512 B，SHA256 `b2ab0b52bbb83073b9fa3c9905d8ebdfb888e314719b158af664c422465f8a90`）；要校验车机原字节请用 `git clone` 或 GitHub API blob。
+
 hook 里具体做了什么（从源码看）：
 
 - hook `StatusBarWindowManager`：`showStatusBarWindow`、`showVoiceWave`、`windowAddView`、`clearWindow`、`setCurrentStatus`、`updateStatus` 等，隐藏 status bar 字段/列表和语音窗口
