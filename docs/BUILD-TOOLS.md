@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File .\app\build.ps1 `
 - 也可以在环境变量里指定 `JAVA_HOME`、`ANDROID_BUILD_TOOLS`、`ANDROID_JAR`、`PYTHON` 后直接运行
 - 更详细说明见 [INSTALL.md 的构建章节](INSTALL.md#c-构建自己的-apk可选) 与 `app/build.ps1` 文件头
 
-**本机 2026-12-30 实测**：Python 3.12.14 + OpenJDK 17.0.21+9 + build-tools 35.0.0 + android-36 `android.jar` → 成功产出 versionCode 33 / v0.6.27 APK。
+**本机实测**：Python 3.12.14 + OpenJDK 17.0.21+9 + build-tools 35.0.0 + android-36 `android.jar` → 2026-12-30 产出 v0.6.27 / code33；2027-01-02 同一套工具链产出 **v0.6.28 / code34** APK（用原 keystore 签名）。
 
 ## 可选 / 运行时工具
 

@@ -1,1 +1,2 @@
 532201ea41297cfc06acffb4e0ef03e8105e2a52b35ba0ff58a060d2fd2c3e8e  YunduoOverlay-v0.6.27-c2e.apk
+01cb73b0c40e65f1c3e01185a6a46793d696acb3d6bb8e3f7b60f6b0a1c6eece  YunduoOverlay-v0.6.28-settings-avg.apk

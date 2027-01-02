@@ -8,10 +8,13 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Our own energy / dynamic-range calculation and trip accumulator.
- * The initial baseline and today's totals are one-time seeds carried over
- * from the data visible before migration; after that everything is computed
- * and persisted by this app.
+ * Energy / dynamic-range calculation and trip accumulator.
+ *
+ * Baseline source: the head-unit settings app's average consumption
+ * (Settings -> 能量中心 -> 平均电耗, last 20 km average), published by the
+ * root helper extras/energy_watch.sh as Settings.Global dsh_energy_avg_kwh100
+ * and passed in by OverlayService. The old 50 km weighted window is kept and
+ * persisted only as a fallback when that setting is absent/invalid.
  */
 public final class RangeEngine {
     private static final float CAPACITY_KWH = 43.4f;
@@ -46,7 +49,14 @@ public final class RangeEngine {
         return new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
     }
 
-    public State update(CarReader.Snapshot s) {
+    /**
+     * @param settingsBaselineKwh100 Settings -> 能量中心 average consumption
+     *                               (kWh/100km, last 20km) read from
+     *                               Settings.Global dsh_energy_avg_kwh100;
+     *                               <= 0 means unavailable -> use the old
+     *                               50 km weighted fallback.
+     */
+    public State update(CarReader.Snapshot s, float settingsBaselineKwh100) {
         SharedPreferences.Editor ed = sp.edit();
         String date = today();
         // A pending Editor is not visible through sp.getFloat(). Decide the
@@ -96,7 +106,10 @@ public final class RangeEngine {
 
         State st = new State();
         st.energyKwh = s.energyKwh;
-        st.baselineKwh100 = sp.getFloat("baseline", INITIAL_BASELINE);
+        // Prefer the value shown by Settings -> 能量中心. Only when the
+        // helper/setting is unavailable use the locally computed 50km value.
+        float fallback = sp.getFloat("baseline", INITIAL_BASELINE);
+        st.baselineKwh100 = settingsBaselineKwh100 > 0f ? settingsBaselineKwh100 : fallback;
         st.rangeKm = st.baselineKwh100 > 0 ? s.energyKwh / st.baselineKwh100 * 100f : 0f;
         st.todayDistanceKm = todayDist;
         st.todayEnergyKwh = todayEnergy;

@@ -11,7 +11,7 @@
 ## 当前效果
 
 - 位置：原厂桌面顶栏左侧；搜索（36–69）、头像（124–169）保持原厂位置不动
-- 分组（v0.6.27 C2e 实测，1920×1080 / density 160 / 左分屏边界 x=640）
+- 分组（C2e 布局：v0.6.27 实车确定、v0.6.28 沿用；1920×1080 / density 160 / 左分屏边界 x=640）
   - 动力电池组：**206–419**，**不缩放**
   - `PWR 0.3kW`：**433–513**（约 73%）
   - 12V 小电池 + 电压：**526–603**（约 73%）
@@ -20,18 +20,21 @@
 
 ![能量卡片](screenshots/energy-card-c2e.png)
 
-能量卡显示：百公里电耗（50km 加权）、瞬时功率、剩余续航、电池电量、SOC 百分比与电量条。  
+能量卡显示：百公里电耗（读取车机设置「能量中心 → 平均电耗」，近20km 平均、显示两位小数；读不到时回退旧 50km 加权）、瞬时功率、剩余续航、电池电量、SOC 百分比与电量条。
 点动力电池图标再次点击可收起；点卡片任意位置也可收起。
+
+> 截图为 v0.6.28 实车（2027-01-02）：车机设置平均电耗 12.09 kWh/100km → 动态续航 337 km（40.7kWh）。
 
 ## 主要特性
 
 - **直接用原车 `CarPropertyManager` 数据**：不依赖第三方桌面/Provider，不依赖手机或网络
-- **动态续航**：`当前可用电量 ÷ 近 50km 加权电耗 × 100`，不是简单按 SOC 线性折算
-- **50km 加权电耗**：按里程与可用电量变化滚动统计，超过 50km 按比例遗忘；按总里程累计今日行程/今日耗电
+- **动态续航**：`当前可用电量 ÷ 车机设置平均电耗 × 100`（设置 → 能量中心「平均电耗」，近 20km 平均），不是简单按 SOC 线性折算
+- **平均电耗取车机设置**：由 root helper [extras/energy_watch.sh](extras/energy_watch.sh) 读取设置 App 的 `energycenter` DB 并发布到 `Settings.Global dsh_energy_avg_kwh100`；插件每秒读取
+- **回退**：读不到设置值时，仍用内部 50km 加权电耗（按里程/电量变化滚动统计，超过 50km 按比例遗忘）
 - **顶栏字色**：优先用 SystemUI 实际时钟字色（由可选 Frida 脚本发布），否则回退到壁纸 `statusBarDarkMode`；白天/黑夜与亮/暗壁纸都可读
 - **能量卡片**：深/浅色跟随系统夜间模式
 - **开机自启**：`BootReceiver` 接收 `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`
-- **可选的配套脚本**：电池图标触摸热区、主题监听、自动分屏、隐藏原消息中心图标、语音窗口 Frida hook（`extras/voice_hide/`）
+- **配套脚本**：电池图标触摸热区、主题监听、自动分屏、隐藏原消息中心图标、语音窗口 Frida hook（`extras/voice_hide/`）、**车机设置平均电耗读取（`extras/energy_watch.sh`，要取设置值就必需）**
 
 ## 语音助手气泡
 
@@ -55,7 +58,9 @@
 | `REMAIN_ODO` | `0x21605044` | 原车剩余续航 raw（仅读取，不参与动态续航计算） |
 | `CAR_SPEED` / `CURRENT_GEAR` | `0x21405019` / `0x21405021` | 车速 / 档位 |
 
-更多（权限、单位、反射原因、`REMAIN_ODO` 为何不用）见 [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md)。
+**百公里电耗（主基线）**：来自车机设置 App 的「能量中心 → 平均电耗」（`energycenter` Room DB 近 20km 平均）。插件本身不能读另一个 App 的私有 DB，所以由 root helper `extras/energy_watch.sh` 读取并发布到 `Settings.Global dsh_energy_avg_kwh100`，插件每秒读该键。未安装 helper / 读取失败时回退内部 50km 加权基线。
+
+更多（权限、单位、反射原因、`REMAIN_ODO` 为何不用、设置 DB 链路）见 [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md)。
 
 **动态续航算法**、状态键、初始化种子（重要）与重置方法见 [docs/ALGORITHM.md](docs/ALGORITHM.md)。
 
@@ -70,8 +75,9 @@ eq100-dynamic-range/
 │   ├── src/com/dsh/yunduo/overlay/  # 8 个 Java 源文件
 │   ├── assets/                      # Montserrat 字体 + OFL 许可
 │   ├── system/privapp-permissions-dsh-yunduo.xml
-│   └── prebuilt/YunduoOverlay-v0.6.27-c2e.apk
+│   └── prebuilt/                    # v0.6.28 当前 APK + v0.6.27 旧版
 ├── extras/
+│   ├── energy_watch.sh / dsh_energy_watch.rc   # 读取设置平均电耗 → Settings.Global（root）
 │   ├── battery_tap.sh / dsh_battery_tap.rc     # 点电池图标开关卡片（root evdev）
 │   ├── theme_watch.sh / dsh_theme_watch.rc     # 壁纸明暗 → Settings.Global
 │   ├── boot_autostart.sh / dsh_boot_autostart.rc # 可选：开机/唤醒自动分屏
@@ -106,7 +112,7 @@ eq100-dynamic-range/
 **这不是刷仪表固件。** 这是把 APK 作为系统特权应用安装到车机，并加可选 root 脚本。
 
 1. 阅读 [docs/INSTALL.md](docs/INSTALL.md)。先备份/确认能恢复；全部操作在驻车时进行。
-2. 安装 `app/prebuilt/YunduoOverlay-v0.6.27-c2e.apk` 到 `/system/priv-app/YunduoOverlay/`，同时放 `app/system/privapp-permissions-dsh-yunduo.xml` 到 `/system/etc/permissions/`；`restorecon` 后重启。
+2. 安装 `app/prebuilt/YunduoOverlay-v0.6.28-settings-avg.apk` 到 `/system/priv-app/YunduoOverlay/`，同时放 `app/system/privapp-permissions-dsh-yunduo.xml` 到 `/system/etc/permissions/`；`restorecon` 后重启。
 3. 授权：
    ```sh
    adb shell appops set com.dsh.yunduo.overlay SYSTEM_ALERT_WINDOW allow
@@ -116,7 +122,8 @@ eq100-dynamic-range/
    ```sh
    adb shell am startservice -n com.dsh.yunduo.overlay/.OverlayService
    ```
-5. 可选配套脚本的安装（点电池图标展开卡片、主题色、隐藏原消息图标等）见 [docs/COMPANION-SCRIPTS.md](docs/COMPANION-SCRIPTS.md)。
+5. 配套脚本的安装（点电池图标展开卡片、主题色、隐藏原消息图标等）见 [docs/COMPANION-SCRIPTS.md](docs/COMPANION-SCRIPTS.md)。
+   - **要取车机设置里的百公里电耗（v0.6.28 主基线）**：必须安装 `extras/energy_watch.sh` + `extras/dsh_energy_watch.rc`（root init 服务）；未装/读不到时回退 50km 自算。详见 [docs/COMPANION-SCRIPTS.md](docs/COMPANION-SCRIPTS.md)。
    - 若要得到和截图一致的 C2e 排版，**需要**安装 `extras/systemui/` 的隐藏消息图标脚本（它同时提供真实顶栏字色）；Frida 二进制与 Java bridge 不在本仓库内，见该文档。
 6. 卸载/恢复见 [docs/INSTALL.md](docs/INSTALL.md#卸载--还原)。
 
@@ -139,15 +146,17 @@ eq100-dynamic-range/
 - 本应用对车辆只做**只读** `CarPropertyManager.getProperty()`；`CarReader` 不调用任何 setProperty/车控接口。
 - 悬浮窗是 `TYPE_APPLICATION_OVERLAY`、不抢焦点；顶部条本身不可触摸，所以点电池图标用的是 root 触摸监听脚本（读 evdev 后只发一条 `TOGGLE_ENERGY` 服务 intent）。
 - 需要 root 的是配套脚本和安装步骤；不是应用本身去获取 root。
-- `Settings.Global`：应用会把 **`sys.sgmw.statusbar_state` 置 0**，用于隐藏原厂语音提示气泡（`OverlayService.suppressVoiceTips()`，需要 `WRITE_SECURE_SETTINGS`）；同时读取 `dsh_topbar_text_white`（由 Frida 脚本发布）和 `dsh_theme_statusbar_dark`（由 `theme_watch.sh` 发布）。它不写 `dsh_*` 键。
+- `Settings.Global`：应用会把 **`sys.sgmw.statusbar_state` 置 0**，用于隐藏原厂语音提示气泡（`OverlayService.suppressVoiceTips()`，需要 `WRITE_SECURE_SETTINGS`）；同时读取 `dsh_energy_avg_kwh100`（`energy_watch.sh` 从设置 App 平均电耗发布）、`dsh_topbar_text_white`（Frida）和 `dsh_theme_statusbar_dark`（`theme_watch.sh`）。**应用不写 `dsh_*` 键**；写这些键的是对应的 root 配套脚本。
 - 所有改动都在车机 `/system` 与用户态 files；**不刷写任何固件**。但改系统分区/系统 UI 附挂脚本仍有风险：可能无法开机到原厂桌面、SystemUI 异常等。请自行保留恢复方案。
 - 动态续航是估算值，不应当作安全/续航保障依据；不同驾驶习惯、温度、空调负载都会影响实际续航。
 
 ## 已知限制
 
-- 无设置界面：总电量 `43.4kWh`、初始基准 `12.8kWh/100km`、50km 窗口都是源码常量/初值
-- **首次运行种子**：`RangeEngine` 的首次启动种子包含作者旧桌面的迁移值（今日 70.6km / 11.1kWh）；全新安装建议按 [docs/ALGORITHM.md](docs/ALGORITHM.md#重置--干净初次启动) 清零 `SharedPreferences` 或改 `RangeEngine` 常量
-- 50km 加权用“按比例遗忘”近似，不是严格逐段 FIFO
+- 无设置界面：总电量 `43.4kWh`、回退用的初始基准 `12.8kWh/100km` / 50km 窗口仍是源码常量/初值
+- **百公里电耗取车机设置需要 root helper**：`energy_watch.sh` 依赖 `com.sgmw.lingos.setting` 的 `energycenter` DB 路径和 `Point` 表；**未装 helper、DB 无数据或设置结构变化时会回退 50km 自算**，数字可能明显不同（日志会标 `[50km-fallback]`）
+- 设置页的「平均电耗」是**近 20km 平均电耗**（不是全行程）；短时/温度/空调等仍会造成实际续航偏差
+- **首次运行种子**：`RangeEngine` 的首次启动种子包含作者旧桌面的迁移值（今日 70.6km / 11.1kWh），只影响今日统计与回退窗口；全新安装建议按 [docs/ALGORITHM.md](docs/ALGORITHM.md#初始种子--重置) 清零 `SharedPreferences` 或改 `RangeEngine` 常量
+- 50km 仅在回退时使用，按比例遗忘近似，不是严格逐段 FIFO
 - 只显示 4 项顶栏值；今日行程/今日耗电只存在状态中，没有 UI 入口
 - C2e 布局、能量卡片、触摸热区、boot/主题脚本的坐标均绑定 1920×1080 / 分屏 640 布局；改主题/分辨率/桌面版本需重测
 - 应用以 `debuggable=true` 方式构建（便于调试）；不是安全加固版本
@@ -156,9 +165,9 @@ eq100-dynamic-range/
 
 ## 版本
 
-- 当前版本：**v0.6.27 / versionCode 33**（`0.6.27-c2e-position-fixed`）
+- 当前版本：**v0.6.28 / versionCode 34**（`0.6.28-settings-avg`）——百公里电耗改读车机设置「平均电耗」；布局沿用 C2e
 - C2e 最终布局说明：[docs/LAYOUT.md](docs/LAYOUT.md)；变更摘要：[docs/CHANGELOG.md](docs/CHANGELOG.md)
-- 预编译 APK：`app/prebuilt/YunduoOverlay-v0.6.27-c2e.apk`（请核对 `app/prebuilt/SHA256SUMS.txt`）
+- 预编译 APK：`app/prebuilt/YunduoOverlay-v0.6.28-settings-avg.apk`（旧版 `YunduoOverlay-v0.6.27-c2e.apk` 仍保留；请核对 `app/prebuilt/SHA256SUMS.txt`）
 
 ## 许可与致谢
 

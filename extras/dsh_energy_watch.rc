@@ -1,0 +1,5 @@
+service dsh_energy_watch /system/bin/sh /system/etc/dsh_energy_watch.sh
+    class late_start
+    user root
+    group root
+    seclabel u:r:su:s0

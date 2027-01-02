@@ -13,3 +13,4 @@ app/YunduoOverlay.apk
 backups/
 *.log
 *.tmp
+*.idsig

@@ -4,7 +4,7 @@
 
 ## 起点：用原车属性算出动态续航
 
-- 目标不是重复原仪表按 SOC 的线性续航，而是用**可用电量 + 近 50km 实际电耗**估算
+- 目标不是重复原仪表按 SOC 的线性续航，而是用**可用电量 + 实际电耗**估算（v0.6.28 起实际电耗优先取车机设置的平均电耗；旧 50km 自算仅回退）
 - 一开始依赖第三方桌面的 Provider；后来发现原车就能直接通过 `CarPropertyManager` 读 vendor 属性，于是改为**独立应用**，不再需要第三方桌面
 - 顶栏位置选在原厂桌面左侧，原消息图标之后；样式按原厂/第三方风格自绘（Montserrat 字体、电量条、电池叠层图标）
 
@@ -22,6 +22,7 @@
 | v0.6.24 方案B | 曾隐藏搜索、头像左移 88px，把 PWR/小电池都放进左屏；**被用户否决**（搜索必须保留、头像不能动） |
 | v0.6.25 | 回退：搜索和头像恢复原厂位置；Frida 只保留隐藏消息图标 + 发布字色 |
 | **v0.6.27 C2e** | **最终**：搜索 36–69、头像 124–169 原位；主组不缩（206–419）；PWR/小电池 73%（433–513 / 526–603）；两组底边对齐 SOC 条底边 y63；左/头像/右 36px |
+| **v0.6.28 settings-avg** | 百公里电耗改取车机设置「能量中心 → 平均电耗」（近20km）；`energy_watch.sh` 读设置 App 的 `energycenter` DB，写 `Settings.Global dsh_energy_avg_kwh100`；旧 50km 仅作 fallback；卡片显示两位小数 |
 
 ## C2e 的由来
 
@@ -49,6 +50,9 @@
 - **主题字色不能只看 night mode**：实际顶栏字色主要跟壁纸 `statusBarDarkMode` 走，夜间+白壁纸也会黑字
 - **电量变化要在行驶时才算**：驻车/充电的电量变化不能当作行驶电耗；dOdo 限制 0.001–5km 过滤抖动/跳变
 - **动态续航不是原车 `REMAIN_ODO`**；原车值只读但没用于计算
+- **自算 50km 电耗可以偏得很多**：v0.6.27 在本车一度算出 baseline 7.12 → 续航 571km；改用设置页近20km 平均 12.09 → 337km。自算窗口易受充放电跳变/样本少/里程累计影响；现在只作 fallback
+- **设置 App 的平均电耗在私有 Room DB 里**：`/data/user/0/com.sgmw.lingos.setting/databases/energycenter`（`Point` 表，近20km `avg(y)`），插件 UID 10041 不能直读；必须 root helper 写 `Settings.Global` 或读 DB
+- **toybox awk 的 `exit` 会 segfault**：`energy_watch.sh` 校验数值时不能用 `BEGIN{...exit}`；改成 awk `print` 后比较结果
 
 ## 没有纳入本仓库的东西
 

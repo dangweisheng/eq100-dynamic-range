@@ -155,7 +155,8 @@ public final class EnergyPanelView extends View {
 
         // --- Top row: 百公里电耗 / 瞬时功率 ---------------------------------
         c.drawText("百公里电耗", 24f, 80f, label);
-        drawValueWithUnit(c, String.format(Locale.US, "%.1f", baselineKwh100),
+        // Same 2-decimal format as Settings -> 能量中心 -> 平均电耗.
+        drawValueWithUnit(c, String.format(Locale.US, "%.2f", baselineKwh100),
                 "kWh/100km", 24f, 119f);
 
         c.drawText("瞬时功率", 280f, 80f, label);

@@ -22,6 +22,8 @@ public class OverlayService extends Service {
     private static final String TAG = "DSH_YUNDUO";
     private static final String CHANNEL = "yunduo_overlay";
     private static final int NOTIF_ID = 4201;
+    /** Published by extras/energy_watch.sh from the settings app's last-20km average. */
+    private static final String KEY_ENERGY_AVG = "dsh_energy_avg_kwh100";
     public static final String ACTION_TOGGLE_ENERGY = "com.dsh.yunduo.action.TOGGLE_ENERGY";
 
     private WindowManager wm;
@@ -177,7 +179,8 @@ public class OverlayService extends Service {
                     tempProbed = true;
                     Log.i(TAG, "TEMP_PROBE" + reader.probeTemperatures());
                 }
-                final RangeEngine.State state = engine.update(s);
+                final float settingsAvgKwh100 = readSettingsEnergyAvg();
+                final RangeEngine.State state = engine.update(s, settingsAvgKwh100);
                 final float power = s.powerKw();
                 final float socPct = s.socPct >= 0f
                         ? s.socPct
@@ -206,9 +209,10 @@ public class OverlayService extends Service {
                         : wallpaperDarkValue == 1;
                 suppressVoiceTips();
                 Log.i(TAG, String.format(Locale.US,
-                        "display: %.0fkm %.1fkWh %.1fkW %.1fV | today %.1fkm/%.1fkWh baseline %.1f soc %.0f",
+                        "display: %.0fkm %.1fkWh %.1fkW %.1fV | today %.1fkm/%.1fkWh baseline %.4f%s soc %.0f",
                         state.rangeKm, state.energyKwh, power, s.lowVoltageV,
                         state.todayDistanceKm, state.todayEnergyKwh, state.baselineKwh100,
+                        settingsAvgKwh100 > 0f ? "[settings]" : "[50km-fallback]",
                         socPct));
                 ui.post(new Runnable() {
                     @Override public void run() {
@@ -298,6 +302,23 @@ public class OverlayService extends Service {
             return Settings.Secure.getInt(getContentResolver(), "ui_night_mode", 0) == 2;
         } catch (Throwable ignored) { }
         return false;
+    }
+
+    /**
+     * Read the settings app's "平均电耗" (last-20km average, 2 decimals shown in
+     * Settings -> 能量中心). energy_watch.sh copies it from the settings Room DB
+     * into Settings.Global dsh_energy_avg_kwh100. Returns 0 when unavailable,
+     * which makes RangeEngine use its own 50km weighted fallback.
+     */
+    private float readSettingsEnergyAvg() {
+        try {
+            String raw = Settings.Global.getString(getContentResolver(), KEY_ENERGY_AVG);
+            if (raw != null) {
+                float v = Float.parseFloat(raw.trim());
+                if (v > 0f && v < 100f) return v;
+            }
+        } catch (Throwable ignored) { }
+        return 0f;
     }
 
     /**
